@@ -1,0 +1,101 @@
+import { useState } from "react";
+import { Shield, Lock, Upload, FileText, Key } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import FileUpload from "@/components/FileUpload";
+import FileList from "@/components/FileList";
+import SecurityDashboard from "@/components/SecurityDashboard";
+import KeyManager from "@/components/KeyManager";
+
+const Index = () => {
+  const [uploadedFiles, setUploadedFiles] = useState<Array<{
+    id: string;
+    name: string;
+    size: number;
+    type: string;
+    encrypted: boolean;
+    uploadDate: Date;
+  }>>([]);
+
+  const handleFileUpload = (files: File[]) => {
+    const newFiles = files.map(file => ({
+      id: crypto.randomUUID(),
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      encrypted: true,
+      uploadDate: new Date()
+    }));
+    setUploadedFiles(prev => [...prev, ...newFiles]);
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center w-10 h-10 bg-encryption rounded-lg">
+              <Shield className="w-6 h-6 text-encryption-foreground" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">CipherCloud</h1>
+              <p className="text-sm text-muted-foreground">Secure File Sharing System</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="container mx-auto px-6 py-8">
+        <div className="mb-8">
+          <h2 className="text-3xl font-bold text-foreground mb-2">
+            Secure File Management
+          </h2>
+          <p className="text-muted-foreground">
+            Upload, encrypt, and share files with military-grade AES encryption
+          </p>
+        </div>
+
+        <Tabs defaultValue="upload" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-4 lg:w-fit">
+            <TabsTrigger value="upload" className="flex items-center gap-2">
+              <Upload className="w-4 h-4" />
+              Upload
+            </TabsTrigger>
+            <TabsTrigger value="files" className="flex items-center gap-2">
+              <FileText className="w-4 h-4" />
+              Files
+            </TabsTrigger>
+            <TabsTrigger value="security" className="flex items-center gap-2">
+              <Shield className="w-4 h-4" />
+              Security
+            </TabsTrigger>
+            <TabsTrigger value="keys" className="flex items-center gap-2">
+              <Key className="w-4 h-4" />
+              Keys
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="upload" className="space-y-6">
+            <FileUpload onFileUpload={handleFileUpload} />
+          </TabsContent>
+
+          <TabsContent value="files" className="space-y-6">
+            <FileList files={uploadedFiles} />
+          </TabsContent>
+
+          <TabsContent value="security" className="space-y-6">
+            <SecurityDashboard totalFiles={uploadedFiles.length} />
+          </TabsContent>
+
+          <TabsContent value="keys" className="space-y-6">
+            <KeyManager />
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+};
+
+export default Index;

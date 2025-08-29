@@ -1,0 +1,293 @@
+import { useState } from "react";
+import { Key, RefreshCw, Download, Copy, Plus, Trash2, AlertCircle, Shield } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useToast } from "@/hooks/use-toast";
+
+interface EncryptionKey {
+  id: string;
+  name: string;
+  algorithm: string;
+  keyLength: number;
+  createdAt: Date;
+  lastUsed: Date;
+  status: 'active' | 'inactive' | 'expired';
+}
+
+const KeyManager = () => {
+  const [keys, setKeys] = useState<EncryptionKey[]>([
+    {
+      id: "key_1",
+      name: "Primary Encryption Key",
+      algorithm: "AES-256-CBC",
+      keyLength: 256,
+      createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+      lastUsed: new Date(),
+      status: 'active'
+    },
+    {
+      id: "key_2", 
+      name: "Backup Encryption Key",
+      algorithm: "AES-256-GCM",
+      keyLength: 256,
+      createdAt: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000),
+      lastUsed: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+      status: 'inactive'
+    }
+  ]);
+
+  const [isGeneratingKey, setIsGeneratingKey] = useState(false);
+  const [newKeyName, setNewKeyName] = useState("");
+  const { toast } = useToast();
+
+  const generateNewKey = async () => {
+    if (!newKeyName.trim()) {
+      toast({
+        title: "Key name required",
+        description: "Please enter a name for the new encryption key",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsGeneratingKey(true);
+    
+    // Simulate key generation process
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    const newKey: EncryptionKey = {
+      id: `key_${Date.now()}`,
+      name: newKeyName,
+      algorithm: "AES-256-CBC",
+      keyLength: 256,
+      createdAt: new Date(),
+      lastUsed: new Date(),
+      status: 'active'
+    };
+
+    setKeys(prev => [newKey, ...prev]);
+    setNewKeyName("");
+    setIsGeneratingKey(false);
+
+    toast({
+      title: "Encryption key generated",
+      description: `New 256-bit AES encryption key "${newKeyName}" has been created successfully`
+    });
+  };
+
+  const rotateKey = (keyId: string) => {
+    setKeys(prev => prev.map(key => 
+      key.id === keyId 
+        ? { ...key, createdAt: new Date(), status: 'active' as const }
+        : key
+    ));
+
+    toast({
+      title: "Key rotated successfully",
+      description: "The encryption key has been rotated and updated"
+    });
+  };
+
+  const copyKeyFingerprint = (keyId: string) => {
+    // Generate a mock fingerprint
+    const fingerprint = `SHA256:${keyId.slice(-8).toUpperCase()}:${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+    navigator.clipboard.writeText(fingerprint);
+    
+    toast({
+      title: "Fingerprint copied",
+      description: "Key fingerprint has been copied to clipboard"
+    });
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'active':
+        return 'bg-encryption/10 text-encryption border-encryption/20';
+      case 'inactive':
+        return 'bg-muted text-muted-foreground border-muted/20';
+      case 'expired':
+        return 'bg-destructive/10 text-destructive border-destructive/20';
+      default:
+        return 'bg-muted text-muted-foreground border-muted/20';
+    }
+  };
+
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-xl font-semibold text-foreground mb-2">Encryption Key Management</h3>
+          <p className="text-muted-foreground">
+            Manage your encryption keys and ensure secure file storage
+          </p>
+        </div>
+
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button className="bg-encryption hover:bg-encryption/90">
+              <Plus className="w-4 h-4 mr-2" />
+              Generate Key
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Generate New Encryption Key</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label htmlFor="keyName">Key Name</Label>
+                <Input
+                  id="keyName"
+                  placeholder="Enter key name"
+                  value={newKeyName}
+                  onChange={(e) => setNewKeyName(e.target.value)}
+                />
+              </div>
+              <Alert>
+                <Shield className="h-4 w-4" />
+                <AlertDescription>
+                  A new 256-bit AES encryption key will be generated using cryptographically secure random numbers.
+                </AlertDescription>
+              </Alert>
+              <Button 
+                onClick={generateNewKey} 
+                disabled={isGeneratingKey}
+                className="w-full bg-encryption hover:bg-encryption/90"
+              >
+                {isGeneratingKey ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                    Generating Key...
+                  </>
+                ) : (
+                  <>
+                    <Key className="w-4 h-4 mr-2" />
+                    Generate Key
+                  </>
+                )}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Key Statistics */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="bg-encryption/5 border-encryption/20">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <Key className="w-8 h-8 text-encryption" />
+              <div>
+                <h4 className="font-semibold text-foreground">Total Keys</h4>
+                <p className="text-2xl font-bold text-encryption">{keys.length}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-primary/5 border-primary/20">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <Shield className="w-8 h-8 text-primary" />
+              <div>
+                <h4 className="font-semibold text-foreground">Active Keys</h4>
+                <p className="text-2xl font-bold text-primary">
+                  {keys.filter(k => k.status === 'active').length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-accent/5 border-accent/20">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <RefreshCw className="w-8 h-8 text-accent" />
+              <div>
+                <h4 className="font-semibold text-foreground">Last Rotation</h4>
+                <p className="text-sm text-accent font-medium">30 days ago</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Keys List */}
+      <div className="space-y-4">
+        <h4 className="text-lg font-semibold text-foreground">Encryption Keys</h4>
+        
+        {keys.map((key) => (
+          <Card key={key.id} className="transition-all duration-200 hover:shadow-lg">
+            <CardContent className="p-6">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-3">
+                    <Key className="w-5 h-5 text-encryption" />
+                    <h5 className="font-semibold text-foreground">{key.name}</h5>
+                    <Badge className={getStatusColor(key.status)}>
+                      {key.status.toUpperCase()}
+                    </Badge>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">Algorithm</span>
+                      <p className="font-medium text-foreground">{key.algorithm}</p>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Key Length</span>
+                      <p className="font-medium text-foreground">{key.keyLength} bits</p>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Created</span>
+                      <p className="font-medium text-foreground">{formatDate(key.createdAt)}</p>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Last Used</span>
+                      <p className="font-medium text-foreground">{formatDate(key.lastUsed)}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 ml-4">
+                  <Button variant="ghost" size="sm" onClick={() => copyKeyFingerprint(key.id)}>
+                    <Copy className="w-4 h-4" />
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => rotateKey(key.id)}>
+                    <RefreshCw className="w-4 h-4" />
+                  </Button>
+                  <Button variant="ghost" size="sm">
+                    <Download className="w-4 h-4" />
+                  </Button>
+                  <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive">
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Security Notice */}
+      <Alert className="border-l-4 border-l-warning">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>
+          <strong>Important:</strong> Keep your encryption keys secure and regularly rotate them. 
+          Never share your private keys or store them in plain text. Consider using a hardware security module (HSM) for production environments.
+        </AlertDescription>
+      </Alert>
+    </div>
+  );
+};
+
+export default KeyManager;
